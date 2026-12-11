@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>PetaKita</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b7a75">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="PetaKita">
+<link rel="apple-touch-icon" href="ikon-180.png"><link rel="icon" href="ikon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="vendor/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{--bg:#f4f7f8;--kartu:#ffffff;--teks:#14232b;--redup:#5b6b73;--garis:#dbe3e7;--aksen:#0b7a75;--aksen-t:#ffffff;--rute:#2f6fed;--bahaya:#d93a2f;--ok:#1fa463;--warn:#f2b01e;--r:12px}
+[data-tema=gelap]{--bg:#12191d;--kartu:#1b252b;--teks:#e8f0f2;--redup:#97a8af;--garis:#2c3a41;--aksen:#3cc3b9;--aksen-t:#06201e;--rute:#6b9bff}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:14px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--teks);background:var(--bg)}
+#peta{position:fixed;inset:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--garis);background:var(--kartu);border-radius:8px;padding:7px 11px}
+button:hover{border-color:var(--aksen)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--aksen);outline-offset:1px}
+button.utama{background:var(--aksen);color:var(--aksen-t);border-color:var(--aksen);font-weight:700}
+button.bahaya{color:var(--bahaya)}
+input,select,textarea{width:100%;background:var(--kartu);border:1px solid var(--garis);border-radius:8px;padding:8px 10px}
+label{display:block;color:var(--redup);font-size:12px;margin:8px 0 3px}
+#panel{position:fixed;top:12px;left:12px;bottom:12px;width:372px;max-width:calc(100vw - 24px);background:var(--bg);border-radius:16px;box-shadow:0 6px 28px #0003;display:flex;flex-direction:column;z-index:5;overflow:hidden}
+#cari{padding:12px 12px 8px;position:relative}
+#cari input{font-size:15px;padding:11px 12px}
+#saran{position:absolute;left:12px;right:12px;top:56px;background:var(--kartu);border:1px solid var(--garis);border-radius:10px;box-shadow:0 6px 20px #0003;max-height:300px;overflow:auto;z-index:9;display:none}
+#saran div{padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--garis)}#saran div:last-child{border:0}#saran div:hover,#saran div.aktif{background:var(--bg)}
+#saran small{display:block;color:var(--redup)}
+#tab{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--garis);overflow-x:auto}
+#tab button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:9px 9px;color:var(--redup);white-space:nowrap}
+#tab button.on{color:var(--teks);border-color:var(--aksen);font-weight:700}
+#isi{flex:1;overflow:auto;padding:12px}
+.seksi{display:none}.seksi.on{display:block}
+.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:var(--r);padding:11px 12px;margin-bottom:10px}
+.kartu h3{margin:0 0 2px;font-size:15px}.redup{color:var(--redup)}.kecil{font-size:12px}
+.baris{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.baris>*{flex:0 0 auto}.baris>.isi{flex:1 1 0}
+.moda button{flex:1}.moda button.on,.chip.on{background:var(--aksen);color:var(--aksen-t);border-color:var(--aksen)}
+.chip{border-radius:99px;padding:4px 10px;font-size:13px}
+.rute{cursor:pointer}.rute.on{border-color:var(--rute);box-shadow:0 0 0 2px var(--rute) inset}
+.rute .eta{font-size:20px;font-weight:800}.badge{display:inline-block;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;background:var(--aksen);color:var(--aksen-t)}
+.pk{border-left:4px solid var(--warn);padding:4px 8px;margin-top:6px;background:var(--bg);border-radius:4px;font-size:12px}.pk.parah{border-color:var(--bahaya)}
+.aqi{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+#kontrol{position:fixed;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:4}
+#kontrol button,#kontrol select{box-shadow:0 2px 10px #0003;width:auto;min-width:44px}
+#nav{position:fixed;left:50%;transform:translateX(-50%);top:12px;width:min(520px,calc(100vw - 24px));z-index:7;display:none}
+#nav .inst{background:var(--aksen);color:var(--aksen-t);border-radius:16px 16px 0 0;padding:12px 16px}
+#nav .inst b{font-size:26px;font-weight:800;display:block;line-height:1.1}#nav .inst span{font-size:16px}
+#nav .bawah{background:var(--kartu);border-radius:0 0 16px 16px;padding:8px 12px;box-shadow:0 6px 24px #0004}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--teks);color:var(--bg);padding:9px 16px;border-radius:99px;z-index:20;display:none;max-width:90vw;text-align:center}
+#ar{position:fixed;inset:0;z-index:30;background:#000;display:none;color:#fff}
+#ar video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ar .ui{position:absolute;left:0;right:0;bottom:0;padding:14px;background:linear-gradient(transparent,#000c)}
+#ar .ui select,#ar .ui button{width:auto;display:inline-block;background:#1b252bcc;color:#fff;border-color:#fff4}
+#panah{position:absolute;left:50%;top:38%;width:150px;height:150px;margin:-75px 0 0 -75px;transition:transform .2s}
+.maplibregl-popup-content{background:var(--kartu);color:var(--teks);border-radius:10px;font-family:inherit}.maplibregl-popup-tip{display:none}
+@media(max-width:700px){#panel{top:auto;left:8px;right:8px;width:auto;max-width:none;height:46vh;bottom:8px}#kontrol{top:8px;right:8px}}
+#pegangan{display:none;height:24px;cursor:pointer;position:relative;flex:none}
+#pegangan::after{content:"";position:absolute;left:50%;top:9px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--garis)}
+html{-webkit-text-size-adjust:100%}body{overscroll-behavior:none}
+@media(max-width:700px){#pegangan{display:block}#panel.lipat{height:auto}#panel.lipat #tab,#panel.lipat #isi{display:none}
+  #panel{bottom:calc(8px + env(safe-area-inset-bottom))}#kontrol{top:calc(8px + env(safe-area-inset-top))}#nav{top:calc(8px + env(safe-area-inset-top))}
+  input,select,textarea{font-size:16px}button{min-height:40px}#cari{padding-top:0}#saran{max-height:200px}#toast{bottom:calc(60px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="peta"></div>
+
+<div id="nav"><div class="inst"><b id="nJarak">—</b><span id="nTeks"></span></div>
+  <div class="bawah baris"><div class="isi"><b id="nEta"></b><div class="kecil redup" id="nSisa"></div></div>
+  <button id="bSuara" title="Panduan suara">Suara: aktif</button><button id="bSalah" title="Uji pengalihan rute" hidden>Belok salah</button><button class="bahaya" id="bStop">Selesai</button></div></div>
+
+<aside id="panel">
+  <div id="pegangan" role="button" aria-label="Lipat atau buka panel"></div>
+  <div id="cari"><input id="q" type="search" placeholder="Cari alamat, tempat, atau koordinat (-6.2088, 106.8456)" autocomplete="off" aria-label="Cari tempat"><div id="saran"></div></div>
+  <nav id="tab">
+    <button data-t="rute" class="on">Rute</button><button data-t="sekitar">Sekitar</button><button data-t="lapor">Lapor</button><button data-t="parkir">Parkir</button><button data-t="offline">Offline</button>
+  </nav>
+  <div id="isi">
+    <div id="info"></div>
+
+    <section class="seksi on" id="t-rute">
+      <div class="baris moda" id="moda"><button data-m="mobil" class="on">Mobil</button><button data-m="motor">Motor</button><button data-m="sepeda">Sepeda</button><button data-m="jalan">Jalan kaki</button><button data-m="umum">Umum</button></div>
+      <label>Dari</label><div class="baris"><input class="isi" id="dari" placeholder="Pilih di peta atau cari" readonly><button id="bLokasi">Lokasi saya</button></div>
+      <label>Ke</label><input id="ke" placeholder="Cari tujuan di kolom atas atau klik peta" readonly>
+      <div class="baris"><div class="isi"><label>Prioritas</label><select id="prio"><option value="tercepat">Tercepat</option><option value="terpendek">Terpendek</option><option value="sehat">Sehat (hindari polusi)</option></select></div>
+      <div class="isi" id="kndW"><label>Kendaraan</label><select id="knd"><option value="mobil">Mobil biasa</option><option value="suv">SUV / mobil besar</option></select></div></div>
+      <div class="baris" style="margin-top:10px"><button class="utama isi" id="bHitung">Hitung rute</button><button id="bTukar" title="Tukar asal dan tujuan">Tukar</button></div>
+      <div id="hasilRute" style="margin-top:12px"></div>
+    </section>
+
+    <section class="seksi" id="t-sekitar">
+      <div class="baris" id="kat"></div>
+      <p class="redup kecil">Menampilkan tempat dalam radius 800 m dari pusat peta (data OpenStreetMap).</p>
+      <div id="hasilPoi"></div>
+    </section>
+
+    <section class="seksi" id="t-lapor">
+      <div class="kartu"><label style="margin-top:0">Jenis hambatan</label>
+        <select id="jenis"><option value="banjir">Genangan banjir</option><option value="rob">Banjir rob</option><option value="hajatan">Jalan ditutup (hajatan)</option><option value="pasar">Pasar tumpah</option><option value="jalan_rusak">Jalan rusak parah</option><option value="kecelakaan">Kecelakaan</option><option value="lain">Lainnya</option></select>
+        <label>Catatan (opsional)</label><input id="catat" maxlength="200" placeholder="mis. air setinggi lutut, hanya motor bisa lewat">
+        <div class="baris" style="margin-top:10px"><button class="utama isi" id="bLapor">Pilih titik di peta</button><button id="bLaporGps">Di lokasi saya</button></div></div>
+      <h3 style="margin:14px 0 6px;font-size:14px">Laporan aktif di layar</h3><div id="daftarLap"></div>
+    </section>
+
+    <section class="seksi" id="t-parkir">
+      <div id="parkirAktif"></div>
+      <div class="kartu"><h3>Simpan lokasi parkir</h3><p class="redup kecil">Memakai lokasi GPS, atau pusat peta bila GPS belum aktif.</p>
+        <label>Foto lantai / tiang (opsional)</label><input type="file" id="fotoP" accept="image/*" capture="environment">
+        <label>Catatan</label><input id="catP" maxlength="200" placeholder="mis. Lantai B2, tiang C-14">
+        <div style="margin-top:10px"><button class="utama" id="bParkir">Simpan lokasi parkir</button></div></div>
+      <div class="kartu"><h3>Prediksi kesulitan parkir di tujuan</h3><div id="prediksi" class="kecil redup">Pilih tujuan lebih dulu.</div><div style="margin-top:8px"><button id="bPrediksi">Prediksi parkir</button></div></div>
+    </section>
+
+    <section class="seksi" id="t-offline">
+      <div class="kartu"><h3>Unduh area di layar</h3>
+        <label>Nama area</label><input id="namaOff" placeholder="mis. Menteng">
+        <div class="baris"><div class="isi"><label>Zoom min</label><select id="zmin"></select></div><div class="isi"><label>Zoom maks</label><select id="zmax"></select></div></div>
+        <div style="margin-top:10px"><button class="utama" id="bUnduh">Unduh peta jalan</button></div>
+        <p class="redup kecil" id="batasOff"></p></div>
+      <label class="baris" style="color:var(--teks)"><input type="checkbox" id="ckOff" style="width:auto"> Pakai peta offline (tile tersimpan)</label>
+      <div id="daftarOff"></div>
+    </section>
+
+    <div class="kartu" style="margin-top:14px"><h3>Buka di HP</h3><div id="hp" class="kecil redup">Memuat alamat…</div><div id="qr" style="margin-top:8px"></div></div>
+    <div class="kartu"><h3>Lainnya</h3>
+      <label class="baris" style="color:var(--teks);margin:4px 0"><input type="checkbox" id="ckBagi" style="width:auto"> Bagikan kecepatan saya secara anonim untuk peta lalu lintas</label>
+      <div class="baris" style="margin-top:6px"><button id="bAR">Navigasi indoor AR</button><button id="bSim">Demo lalu lintas</button></div></div>
+  </div>
+</aside>
+
+<div id="kontrol">
+  <select id="lapis" aria-label="Jenis peta"><option value="peta">Peta</option><option value="satelit">Satelit</option><option value="medan">Medan (topografi)</option></select>
+  <select id="tema" aria-label="Tema"><option value="auto">Tema otomatis</option><option value="terang">Terang</option><option value="gelap">Gelap</option></select>
+  <button id="b3d" title="Miring 3D">3D</button><button id="bLalin" title="Lalu lintas">Lalu lintas</button><button id="bGps" title="Ke lokasi saya">Lokasiku</button>
+</div>
+<div id="toast" role="status"></div>
+
+<div id="ar"><video id="vid" playsinline muted></video>
+  <svg id="panah" viewBox="0 0 100 100"><path d="M50 6 L86 70 L50 56 L14 70 Z" fill="#3cc3b9" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+  <div class="ui"><div id="arTeks" style="font-size:20px;font-weight:800;margin-bottom:8px">Pilih titik awal dan tujuan</div><div id="arSub" class="kecil" style="margin-bottom:8px;opacity:.85"></div>
+  <div class="baris"><select id="arDari"></select><select id="arKe"></select><button id="arMulai">Mulai</button><button id="arNext">Sudah sampai titik ini</button><button id="arTutup">Tutup</button></div></div></div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="mandiri.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" onerror="void 0"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p,o){const r=await fetch(p,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}
+const kirim=(p,b,m='POST')=>api(p,{method:m,headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+let tt;function toast(t,ms=3500){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',ms)}
+const fJarak=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toFixed(1).replace('.',',')+' km';
+const fDur=s=>{const m=Math.round(s/60);return m<1?'<1 mnt':m<60?m+' mnt':Math.floor(m/60)+' j '+(m%60)+' mnt'};
+const fJam=ms=>new Date(ms).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+const mk=(lon,lat,warna)=>new maplibregl.Marker({color:warna}).setLngLat([lon,lat]).addTo(map);
+
+/* ===================== PETA & LAPISAN ===================== */
+const S={lapis:'peta',tema:'auto',moda:'mobil',dari:null,ke:null,rute:[],pilih:0,nav:null,lalin:false,laporMode:false,suara:true,gps:null,fc:{}};
+const KOSONG={type:'FeatureCollection',features:[]};
+const raster=(url,attr,mz,dem)=>({version:8,sources:{r:{type:'raster',tiles:[url],tileSize:256,maxzoom:mz,attribution:attr},...(dem?{dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14}}:{})},
+  layers:[{id:'r',type:'raster',source:'r'},...(dem?[{id:'bayangan',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':.35}}]:[])]});
+const GAYA={terang:'https://tiles.openfreemap.org/styles/liberty',gelap:'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+  satelit:()=>raster('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Citra &copy; Esri',18),
+  medan:()=>raster('https://tile.opentopomap.org/{z}/{x}/{y}.png','&copy; OpenTopoMap, OSM',17,true),
+  offline:()=>raster(PK.mandiri?PK.tileJalan:location.origin+'/tile/jalan/{z}/{x}/{y}','&copy; OpenStreetMap (cache lokal)',19)};
+function temaAktif(){if(S.tema!=='auto')return S.tema;const j=new Date().getHours();return(j>=18||j<5)?'gelap':'terang'}   // mode malam otomatis 18:00-05:00
+function terapkanTema(){document.documentElement.dataset.tema=temaAktif()}
+function gayaSekarang(){if($('#ckOff').checked)return GAYA.offline();if(S.lapis==='satelit')return GAYA.satelit();if(S.lapis==='medan')return GAYA.medan();return GAYA[temaAktif()]}
+const map=new maplibregl.Map({container:'peta',style:gayaSekarang(),center:[106.8227,-6.1754],zoom:12,pitch:0,maxPitch:75,attributionControl:{compact:true}});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+function setStyle(){terapkanTema();map.setStyle(gayaSekarang())}
+map.on('style.load',()=>{
+  if(S.lapis==='medan'&&map.getSource('dem'))map.setTerrain({source:'dem',exaggeration:1.5});
+  // gedung 3D untuk gaya vektor yang belum punya (mis. gelap)
+  const st=map.getStyle();if(S.lapis==='peta'&&!$('#ckOff').checked&&!st.layers.some(l=>l.type==='fill-extrusion')){
+    const vs=Object.entries(st.sources).find(([,v])=>v.type==='vector');
+    if(vs)try{map.addLayer({id:'gedung3d',type:'fill-extrusion',source:vs[0],'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#3a4a52','fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.75}})}catch(e){}}
+  pasangOverlay();
+});
+function pasangOverlay(){
+  const add=(id,data)=>{if(!map.getSource(id))map.addSource(id,{type:'geojson',data:S.fc[id]||data})};
+  add('lalin',KOSONG);add('alt',KOSONG);add('rute',KOSONG);add('laporan',KOSONG);
+  const L=(l)=>{if(!map.getLayer(l.id))map.addLayer(l)};
+  L({id:'lalin',type:'fill',source:'lalin',paint:{'fill-color':['get','warna'],'fill-opacity':.5},layout:{visibility:S.lalin?'visible':'none'}});
+  L({id:'alt',type:'line',source:'alt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#8794a0','line-width':5,'line-opacity':.8}});
+  L({id:'rute-garis',type:'line',source:'rute',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':10}});
+  L({id:'rute',type:'line',source:'rute',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':temaAktif()==='gelap'?'#6b9bff':'#2f6fed','line-width':6}});
+  L({id:'laporan',type:'circle',source:'laporan',paint:{'circle-radius':8,'circle-color':['case',['get','parah'],'#d93a2f','#f2b01e'],'circle-stroke-width':2,'circle-stroke-color':'#fff'}});
+}
+function setData(id,fc){S.fc[id]=fc;const s=map.getSource(id);if(s)s.setData(fc)}
+const garis=g=>({type:'FeatureCollection',features:g?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:g}}]:[]});
+
+$('#lapis').onchange=e=>{S.lapis=e.target.value;if(S.lapis==='medan')map.easeTo({pitch:55});setStyle()};
+$('#tema').onchange=e=>{S.tema=e.target.value;setStyle()};
+setInterval(()=>{if(S.tema==='auto'&&document.documentElement.dataset.tema!==temaAktif())setStyle()},300000);
+$('#b3d').onclick=()=>map.easeTo({pitch:map.getPitch()>10?0:60,bearing:map.getPitch()>10?0:map.getBearing(),duration:600});
+$('#bLalin').onclick=()=>{S.lalin=!S.lalin;$('#bLalin').classList.toggle('on',S.lalin);$('#bLalin').style.background=S.lalin?'var(--aksen)':'';if(map.getLayer('lalin'))map.setLayoutProperty('lalin','visibility',S.lalin?'visible':'none');if(S.lalin)muatLalin()};
+async function muatLalin(){if(!S.lalin||!map.loaded())return;const b=map.getBounds();try{setData('lalin',await api(`/api/lalin?bbox=${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`))}catch(e){}}
+setInterval(muatLalin,30000);
+
+/* ===================== LOKASI, PING LALU LINTAS ===================== */
+let watchId=null,sesi=crypto.randomUUID(),sesiT=Date.now(),mGps=null,pingT=0;
+function mulaiGps(){return new Promise((ok,gagal)=>{if(!navigator.geolocation){toast('Peramban tidak mendukung GPS');return gagal()}
+  if(watchId!==null)return ok();let pertama=true;
+  watchId=navigator.geolocation.watchPosition(p=>{const c=p.coords;S.gps={lat:c.latitude,lon:c.longitude,speed:c.speed,heading:c.heading,t:Date.now()};
+    if(!mGps)mGps=new maplibregl.Marker({color:'#2f6fed'}).setLngLat([c.longitude,c.latitude]).addTo(map);else mGps.setLngLat([c.longitude,c.latitude]);
+    if(pertama){pertama=false;ok();map.flyTo({center:[c.longitude,c.latitude],zoom:15})}
+    if($('#ckBagi').checked&&c.speed>0.3&&Date.now()-pingT>15000){pingT=Date.now();if(Date.now()-sesiT>900000){sesi=crypto.randomUUID();sesiT=Date.now()}kirim('/api/lalin/ping',{sesi,lat:c.latitude,lon:c.longitude,kecepatan:c.speed}).catch(()=>{})}
+    if(S.nav&&!S.nav.sim)posisiNav(c.latitude,c.longitude,c.speed);
+  },e=>{toast('GPS tidak tersedia: '+e.message+'. Di HP, buka lewat HTTPS atau localhost.');watchId=null;gagal(e)},{enableHighAccuracy:true,maximumAge:2000});})}
+$('#bGps').onclick=()=>mulaiGps().catch(()=>{});
+$('#bLokasi').onclick=async()=>{try{await mulaiGps();if(S.gps){setDari({lat:S.gps.lat,lon:S.gps.lon,nama:'Lokasi saya'})}}catch(e){}};
+
+/* ===================== PENCARIAN ===================== */
+let mTujuan=null,mAsal=null,deb;
+function setKe(t){S.ke=t;$('#ke').value=t.nama||`${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}`;if(mTujuan)mTujuan.remove();mTujuan=mk(t.lon,t.lat,'#d93a2f');tab('rute')}
+function setDari(t){S.dari=t;$('#dari').value=t.nama||`${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}`;if(mAsal)mAsal.remove();mAsal=mk(t.lon,t.lat,'#1fa463')}
+function kartuTempat(t){
+  const rinci=[t.jam&&`<div class="kecil">Jam buka: ${esc(t.jam)}</div>`,t.telepon&&`<div class="kecil">Telepon: <a href="tel:${esc(t.telepon)}">${esc(t.telepon)}</a></div>`,t.situs&&/^https?:\/\//.test(t.situs)&&`<div class="kecil"><a href="${esc(t.situs)}" target="_blank" rel="noopener">Situs web</a></div>`].filter(Boolean).join('');
+  const rt=t.ulasan&&t.ulasan.jumlah?`<div class="kecil">★ ${t.ulasan.rata} (${t.ulasan.jumlah} ulasan)</div>`:'';
+  $('#info').innerHTML=`<div class="kartu"><h3>${esc(t.nama)}</h3><div class="redup kecil">${esc(t.alamat||'')}</div>${rt}${rinci}${t.foto&&/^https:\/\//.test(t.foto)?`<img src="${esc(t.foto)}" alt="Foto ${esc(t.nama)}" style="width:100%;border-radius:8px;margin-top:6px" loading="lazy">`:''}
+   <div class="baris" style="margin-top:8px"><button class="utama" id="iKe">Rute ke sini</button><button id="iDari">Mulai dari sini</button><button id="iX">Tutup</button></div>
+   ${t.id?`<div id="ulasanBox" style="margin-top:10px"></div>`:''}</div>`;
+  $('#iKe').onclick=()=>{setKe(t);if(!S.dari&&S.gps)setDari({lat:S.gps.lat,lon:S.gps.lon,nama:'Lokasi saya'})};$('#iDari').onclick=()=>{setDari(t);tab('rute')};$('#iX').onclick=()=>$('#info').innerHTML='';
+  if(t.id)muatUlasan(t);
+}
+async function muatUlasan(t){const j=await api('/api/ulasan?poi='+encodeURIComponent(t.id)).catch(()=>({ulasan:[]}));
+  $('#ulasanBox').innerHTML=`<b>Ulasan</b>${j.ulasan.slice(0,4).map(u=>`<div class="kecil" style="margin:4px 0">★${u.bintang} <b>${esc(u.nama)}</b> — ${esc(u.teks)}</div>`).join('')||'<div class="kecil redup">Belum ada ulasan.</div>'}
+   <div class="baris" style="margin-top:6px"><select id="uB" style="width:70px"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select><input id="uT" class="isi" placeholder="Tulis ulasan singkat" maxlength="500"><button id="uK">Kirim</button></div>`;
+  $('#uK').onclick=async()=>{try{await kirim('/api/ulasan',{poi:t.id,nama:'Pengguna',bintang:+$('#uB').value,teks:$('#uT').value});muatUlasan(t)}catch(e){toast(e.message)}}}
+function pilihTempat(t){map.flyTo({center:[t.lon,t.lat],zoom:Math.max(map.getZoom(),16)});kartuTempat(t);$('#saran').style.display='none'}
+$('#q').addEventListener('input',()=>{clearTimeout(deb);const v=$('#q').value;if(v.trim().length<2){$('#saran').style.display='none';return}
+  deb=setTimeout(async()=>{try{const c=map.getCenter();const r=await api(`/api/saran?q=${encodeURIComponent(v)}&lat=${c.lat}&lon=${c.lng}`);tampilSaran(r)}catch(e){}},280)});
+function tampilSaran(r){const b=$('#saran');b.innerHTML=r.length?'':'<div class="redup">Tidak ada hasil</div>';
+  r.forEach(t=>{const d=document.createElement('div');d.innerHTML=`${esc(t.nama)}<small>${esc(t.alamat)}</small>`;d.onclick=()=>{$('#q').value=t.nama;pilihTempat(t)};b.appendChild(d)});b.style.display='block'}
+$('#q').addEventListener('keydown',async e=>{if(e.key==='Enter'){try{tampilSaran(await api('/api/cari?q='+encodeURIComponent($('#q').value)))}catch(x){toast(x.message)}}if(e.key==='Escape')$('#saran').style.display='none'});
+document.addEventListener('click',e=>{if(!e.target.closest('#cari'))$('#saran').style.display='none'});
+
+// reverse geocoding: klik peta -> alamat lengkap
+map.on('click',async e=>{
+  const f=map.queryRenderedFeatures(e.point,{layers:map.getLayer('laporan')?['laporan']:[]});
+  if(f.length){const p=f[0].properties;new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>${esc(p.nama)}</b><br>${esc(p.catatan||'')}<br><span class="kecil">Dilaporkan ${esc(p.umur)} · ${esc(p.skor)} konfirmasi</span>`).addTo(map);return}
+  if(S.laporMode){S.laporMode=false;map.getCanvas().style.cursor='';await kirimLaporan(e.lngLat.lat,e.lngLat.lng);return}
+  try{const t=await api(`/api/balik?lat=${e.lngLat.lat}&lon=${e.lngLat.lng}`);kartuTempat(t)}catch(x){kartuTempat({nama:'Titik di peta',alamat:`${e.lngLat.lat.toFixed(5)}, ${e.lngLat.lng.toFixed(5)} (alamat tidak tersedia: ${x.message})`,lat:e.lngLat.lat,lon:e.lngLat.lng})}
+});
+
+/* ===================== RUTE ===================== */
+$$('#tab button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function tab(t){$$('#tab button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('.seksi').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));if(t==='lapor')muatLaporan();if(t==='parkir')muatParkir();if(t==='offline')muatOffline()}
+$$('#moda button').forEach(b=>b.onclick=()=>{S.moda=b.dataset.m;$$('#moda button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#kndW').style.display=S.moda==='mobil'?'':'none';if(S.moda==='umum')toast('Rute transportasi umum belum tersedia (butuh data GTFS). Lihat README.',5000)});
+$('#bTukar').onclick=()=>{const a=S.dari,b=S.ke;if(!a||!b)return;setDari(b);setKe(a)};
+async function ambilRute(a,b){const p=new URLSearchParams({dari:`${a.lat},${a.lon}`,ke:`${b.lat},${b.lon}`,moda:S.moda,prioritas:$('#prio').value,kendaraan:$('#knd').value});return api('/api/rute?'+p)}
+$('#bHitung').onclick=async()=>{
+  if(!S.ke){toast('Pilih tujuan lebih dulu');return}
+  if(!S.dari){if(S.gps)setDari({lat:S.gps.lat,lon:S.gps.lon,nama:'Lokasi saya'});else{toast('Pilih titik awal: klik peta lalu "Mulai dari sini", atau tekan Lokasi saya');return}}
+  $('#hasilRute').innerHTML='<div class="redup">Menghitung rute dan menilai kualitas udara, lalu lintas, dan hambatan…</div>';
+  try{const j=await ambilRute(S.dari,S.ke);S.rute=j.rute;S.pilih=0;S.catatan=j.catatan;gambarRute();ringkasRute(j)}catch(e){$('#hasilRute').innerHTML=`<div class="kartu" style="border-color:var(--bahaya)">${esc(e.message)}</div>`}};
+function ringkasRute(j){
+  const now=Date.now();
+  $('#hasilRute').innerHTML=j.rute.map((r,i)=>{const u=r.udara,wr=u.pm25Efektif==null?'#999':u.pm25Efektif<=12?'#1fa463':u.pm25Efektif<=35.4?'#f2b01e':'#d93a2f';
+    return `<div class="kartu rute ${i===S.pilih?'on':''}" data-i="${i}"><div class="baris"><span class="eta isi">${fDur(r.durasiLalin)}</span>${r.rekomendasi?'<span class="badge">Disarankan</span>':''}</div>
+     <div class="kecil">${esc(r.label)} · ${fJarak(r.jarak)} · tiba ${fJam(now+r.durasiLalin*1000)}</div>
+     <div class="kecil redup">Lalu lintas: ${r.faktorLalin>1.15?'padat (+'+Math.round((r.faktorLalin-1)*100)+'%)':'lancar'} — ${r.sumberLalin==='pengguna-aktif'?'data pengguna aktif':'estimasi pola historis'}</div>
+     <div class="kecil"><span class="aqi" style="background:${wr}"></span>PM2.5 ${u.pm25==null?'—':u.pm25+' µg/m³'} · ${esc(u.kategori)}${u.dosis!=null?' · dosis '+u.dosis:''}</div>
+     ${r.alasan?`<div class="kecil redup">${esc(r.alasan)}</div>`:''}${r.peringatan.map(p=>`<div class="pk ${p.parah?'parah':''}">${esc(p.teks)}</div>`).join('')}
+     ${i===S.pilih?`<div class="baris" style="margin-top:8px"><button class="utama isi" data-go="0">Mulai navigasi</button><button data-go="1" title="Simulasikan berkendara di sepanjang rute">Simulasi</button></div>`:''}</div>`}).join('')
+   +(j.catatan||[]).map(c=>`<div class="kecil redup" style="margin:4px 0">Catatan: ${esc(c)}</div>`).join('');
+  $$('.rute').forEach(el=>el.onclick=e=>{const g=e.target.closest('[data-go]');if(g){mulaiNav(g.dataset.go==='1');return}S.pilih=+el.dataset.i;gambarRute();ringkasRute(j)});
+}
+function gambarRute(){const r=S.rute[S.pilih];setData('rute',garis(r.geometri));setData('alt',{type:'FeatureCollection',features:S.rute.filter((_,i)=>i!==S.pilih).map(x=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:x.geometri}}))});
+  const b=r.geometri.reduce((bb,c)=>bb.extend(c),new maplibregl.LngLatBounds(r.geometri[0],r.geometri[0]));if(!S.nav)map.fitBounds(b,{padding:{top:60,bottom:60,left:window.innerWidth>700?420:40,right:70},maxZoom:17})}
+
+/* ===================== NAVIGASI BELOK-DEMI-BELOK ===================== */
+const bicara=t=>{$('#nTeks').dataset.suara=t;if(!S.suara||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('id'));if(v)u.voice=v;speechSynthesis.speak(u)};
+$('#bSuara').onclick=()=>{S.suara=!S.suara;$('#bSuara').textContent='Suara: '+(S.suara?'aktif':'mati');if(!S.suara)speechSynthesis.cancel()};
+function kumulatif(g){const c=[0];for(let i=1;i<g.length;i++)c.push(c[i-1]+jarakM(g[i-1][1],g[i-1][0],g[i][1],g[i][0]));return c}
+function jarakM(a1,o1,a2,o2){const R=6371008.8,t=Math.PI/180,dp=(a2-a1)*t,dl=(o2-o1)*t,h=Math.sin(dp/2)**2+Math.cos(a1*t)*Math.cos(a2*t)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
+function proyeksi(g,cum,lat,lon){let best={d:1e12,p:0},kx=Math.cos(lat*Math.PI/180)*111320,ky=110540;
+  for(let i=0;i<g.length-1;i++){const ax=(g[i][0]-lon)*kx,ay=(g[i][1]-lat)*ky,bx=(g[i+1][0]-lon)*kx,by=(g[i+1][1]-lat)*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
+    const t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0,d=Math.hypot(ax+t*dx,ay+t*dy);if(d<best.d)best={d,p:cum[i]+t*Math.sqrt(L)}}return best}
+function titikDi(g,cum,p){let i=1;while(i<cum.length-1&&cum[i]<p)i++;const t=(p-cum[i-1])/((cum[i]-cum[i-1])||1);return[g[i-1][0]+(g[i][0]-g[i-1][0])*t,g[i-1][1]+(g[i][1]-g[i-1][1])*t]}
+function mulaiNav(sim){
+  const r=S.rute[S.pilih];if(!r)return;const cum=kumulatif(r.geometri),total=cum[cum.length-1];
+  const skala=total/(r.langkah.reduce((a,s)=>a+s.jarak,0)||1),aw=[];let acc=0;r.langkah.forEach(s=>{aw.push(acc*skala);acc+=s.jarak});   // awal tiap langkah, diskalakan ke panjang geometri
+  S.nav={r,cum,total,aw,sim,off:0,sudah:new Set(),prog:0,sibuk:false,laju:[],simOffset:false};
+  localStorage.setItem('petakita.rute',JSON.stringify({ke:S.ke,moda:S.moda,rute:r}));
+  layarNyala(true);$('#panel').style.display='none';$('#nav').style.display='block';$('#bSalah').hidden=!sim;
+  if(temaAktif()==='gelap')toast('Mode malam aktif');
+  map.easeTo({pitch:55,zoom:17.5,duration:700});bicara(r.langkah[0].teks);
+  if(sim){S.nav.simPos=0;S.nav.timer=setInterval(tickSim,500)}else mulaiGps();
+}
+function tickSim(){const n=S.nav;if(!n)return;n.simPos+=7.5;let p=titikDi(n.r.geometri,n.cum,Math.min(n.simPos,n.total));if(n.simOffset)p=[p[0]+0.0011,p[1]+0.0004];posisiNav(p[1],p[0],7.5*2)}
+$('#bSalah').onclick=()=>{if(S.nav){S.nav.simOffset=true;toast('Posisi digeser keluar jalur — menunggu pengalihan rute otomatis')}};
+$('#bStop').onclick=akhiriNav;
+let wl=null;async function layarNyala(on){try{if(on&&'wakeLock' in navigator)wl=await navigator.wakeLock.request('screen');else if(wl){await wl.release();wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(S.nav&&document.visibilityState==='visible')layarNyala(true)});
+function akhiriNav(){layarNyala(false);if(S.nav&&S.nav.timer)clearInterval(S.nav.timer);S.nav=null;speechSynthesis&&speechSynthesis.cancel();$('#nav').style.display='none';$('#panel').style.display='';map.easeTo({pitch:0,bearing:0})}
+let mNav=null;
+async function posisiNav(lat,lon,v){
+  const n=S.nav;if(!n)return;
+  if(!mNav)mNav=new maplibregl.Marker({color:'#2f6fed'}).setLngLat([lon,lat]).addTo(map);mNav.setLngLat([lon,lat]);
+  let b=n.prevB||0;if(!n.prev)n.prev=[lon,lat];else if(jarakM(n.prev[1],n.prev[0],lat,lon)>4){b=Math.atan2((lon-n.prev[0])*Math.cos(lat*Math.PI/180),lat-n.prev[1])*180/Math.PI;n.prev=[lon,lat]}
+  n.prevB=b;map.easeTo({center:[lon,lat],duration:450,bearing:b});   // peta berputar mengikuti arah jalan
+  const pr=proyeksi(n.r.geometri,n.cum,lat,lon);
+  if(pr.d>45){n.off++;if(n.off>=(n.sim?2:3)&&!n.sibuk){alihkan(lat,lon);return}}else{n.off=0;n.prog=Math.max(n.prog,pr.p)}
+  const prog=n.prog,sisa=Math.max(0,n.total-prog);let i=0;while(i+1<n.aw.length&&n.aw[i+1]<=prog+5)i++;
+  const nxt=Math.min(i+1,n.r.langkah.length-1),jr=n.aw[nxt]!==undefined&&nxt>i?n.aw[nxt]-prog:sisa,teks=n.r.langkah[nxt].teks;
+  $('#nJarak').textContent=fJarak(Math.max(0,jr));$('#nTeks').textContent=teks;
+  n.laju.push(v||0);if(n.laju.length>20)n.laju.shift();const vr=n.laju.reduce((a,b)=>a+b,0)/n.laju.length,vRute=n.r.jarak/Math.max(1,n.r.durasiLalin);
+  const vEta=Math.max(1.5,vr>1?0.6*vRute+0.4*vr:vRute),eta=sisa/vEta;   // ETA dinamis: campur kecepatan rute & kecepatan aktual
+  $('#nEta').textContent='Tiba '+fJam(Date.now()+eta*1000)+' · '+fDur(eta);$('#nSisa').textContent=fJarak(sisa)+' tersisa'+(n.sim?' · mode simulasi':'');
+  for(const t of [500,200,40]){const k=nxt+':'+t;if(jr<=t&&jr>t*0.35-5&&!n.sudah.has(k)&&nxt>i){n.sudah.add(k);bicara(t>=100?`Dalam ${t} meter, ${teks}`:teks);break}}
+  for(const p of n.r.peringatan){const k='p'+(p.id||p.teks);if(!n.sudah.has(k)&&jarakM(lat,lon,p.lat,p.lon)<250){n.sudah.add(k);bicara('Waspada di depan: '+p.teks)}}
+  if(sisa<25&&!n.sudah.has('tiba')){n.sudah.add('tiba');bicara('Anda telah tiba di tujuan');setTimeout(akhiriNav,4000)}
+}
+async function alihkan(lat,lon){const n=S.nav;n.sibuk=true;bicara('Anda keluar jalur. Menghitung ulang rute.');
+  try{const j=await ambilRute({lat,lon},S.ke);const sim=n.sim;if(n.timer)clearInterval(n.timer);S.rute=j.rute;S.pilih=0;S.nav=null;gambarRute();mulaiNav(sim)}
+  catch(e){n.sibuk=false;n.off=0;bicara('Tidak ada sinyal. Melanjutkan dengan rute tersimpan.');toast('Pengalihan gagal: '+e.message)}}
+
+/* ===================== SEKITAR (POI) ===================== */
+const KAT={restoran:'Restoran',kafe:'Kafe',spbu:'SPBU',atm:'ATM & bank',kesehatan:'Kesehatan',masjid:'Masjid',minimarket:'Minimarket',parkir:'Parkir',hotel:'Hotel'};
+$('#kat').innerHTML=Object.entries(KAT).map(([k,v])=>`<button class="chip" data-k="${k}">${v}</button>`).join('');
+let mPoi=[];
+$$('#kat .chip').forEach(b=>b.onclick=async()=>{$$('#kat .chip').forEach(x=>x.classList.toggle('on',x===b));const c=map.getCenter();$('#hasilPoi').innerHTML='<div class="redup">Memuat…</div>';
+  try{const r=await api(`/api/poi?lat=${c.lat}&lon=${c.lng}&r=800&kat=${b.dataset.k}`);mPoi.forEach(m=>m.remove());mPoi=r.map(t=>mk(t.lon,t.lat,'#0b7a75'));
+    $('#hasilPoi').innerHTML=r.length?'':'<div class="redup">Tidak ada tempat ditemukan di sekitar pusat peta.</div>';
+    r.forEach(t=>{const d=document.createElement('div');d.className='kartu';d.style.cursor='pointer';d.innerHTML=`<h3>${esc(t.nama)}</h3><div class="kecil redup">${fJarak(t.jarak)} · ${esc(t.jenis)}${t.jam?' · '+esc(t.jam):''}</div>`;d.onclick=()=>pilihTempat(t);$('#hasilPoi').appendChild(d)})}
+  catch(e){$('#hasilPoi').innerHTML=`<div class="kartu">${esc(e.message)}</div>`}});
+
+/* ===================== LAPORAN HAMBATAN ===================== */
+const NAMA_JENIS={banjir:'Genangan banjir',rob:'Banjir rob',hajatan:'Jalan ditutup (hajatan)',pasar:'Pasar tumpah',jalan_rusak:'Jalan rusak parah',kecelakaan:'Kecelakaan',lain:'Hambatan lain'};
+const umur=ms=>{const m=Math.round((Date.now()-ms)/60000);return m<60?m+' mnt lalu':m<1440?Math.round(m/60)+' jam lalu':Math.round(m/1440)+' hari lalu'};
+async function muatLaporan(){try{const j=await api('/api/laporan');const fc={type:'FeatureCollection',features:j.laporan.map(l=>({type:'Feature',properties:{id:l.id,nama:NAMA_JENIS[l.jenis]||l.jenis,catatan:l.catatan,parah:l.parah,skor:l.skor,umur:umur(l.waktu)},geometry:{type:'Point',coordinates:[l.lon,l.lat]}}))};setData('laporan',fc);
+  $('#daftarLap').innerHTML=j.laporan.length?'':'<div class="redup kecil">Belum ada laporan aktif.</div>';
+  j.laporan.slice(-12).reverse().forEach(l=>{const d=document.createElement('div');d.className='kartu';d.innerHTML=`<b>${esc(NAMA_JENIS[l.jenis]||l.jenis)}</b> <span class="kecil redup">${umur(l.waktu)} · ${l.skor} konfirmasi</span><div class="kecil">${esc(l.catatan||'')}</div><div class="baris" style="margin-top:6px"><button data-v="1">Masih ada</button><button data-v="0">Sudah bersih</button><button data-z="1">Lihat</button></div>`;
+    d.querySelectorAll('button').forEach(b=>b.onclick=async()=>{if(b.dataset.z){map.flyTo({center:[l.lon,l.lat],zoom:17});return}await kirim('/api/laporan/konfirmasi',{id:l.id,masihAda:b.dataset.v==='1'});toast('Terima kasih atas konfirmasinya');muatLaporan()});$('#daftarLap').appendChild(d)})}catch(e){}}
+async function kirimLaporan(lat,lon){try{await kirim('/api/laporan',{jenis:$('#jenis').value,lat,lon,catatan:$('#catat').value});toast('Laporan terkirim. Rute yang melewati titik ini akan diberi peringatan.');$('#catat').value='';muatLaporan()}catch(e){toast(e.message)}}
+$('#bLapor').onclick=()=>{S.laporMode=true;map.getCanvas().style.cursor='crosshair';toast('Klik titik hambatan di peta')};
+$('#bLaporGps').onclick=async()=>{try{await mulaiGps();if(S.gps)kirimLaporan(S.gps.lat,S.gps.lon)}catch(e){}};
+setInterval(()=>{if(S.nav||$('#t-lapor').classList.contains('on'))muatLaporan()},20000);   // pemberitahuan hambatan hampir real-time (polling 20 dtk)
+map.on('load',muatLaporan);map.on('moveend',()=>{muatLalin()});
+
+/* ===================== PARKIR ===================== */
+function perkecil(file){return new Promise((ok,gagal)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.8))};im.onerror=()=>gagal(new Error('Foto tidak terbaca'));im.src=u})}
+$('#bParkir').onclick=async()=>{const p=S.gps||(()=>{const c=map.getCenter();return{lat:c.lat,lon:c.lng}})();let foto='';
+  try{const f=$('#fotoP').files[0];if(f)foto=await perkecil(f);await kirim('/api/parkir',{lat:p.lat,lon:p.lon,catatan:$('#catP').value,foto});toast('Lokasi parkir tersimpan');muatParkir()}catch(e){toast(e.message)}};
+let mPark=null;
+async function muatParkir(){const j=await api('/api/parkir').catch(()=>({}));const p=j.parkir;if(mPark){mPark.remove();mPark=null}
+  if(!p){$('#parkirAktif').innerHTML='';return}mPark=mk(p.lon,p.lat,'#7a3cc3');
+  $('#parkirAktif').innerHTML=`<div class="kartu"><h3>Kendaraan Anda diparkir di sini</h3><div class="kecil redup">${umur(p.waktu)}</div><div>${esc(p.catatan||'')}</div>${p.foto?`<img src="${esc(p.foto)}" alt="Foto lokasi parkir" style="width:100%;border-radius:8px;margin-top:6px">`:''}
+   <div class="baris" style="margin-top:8px"><button class="utama" id="pKe">Rute ke kendaraan</button><button id="pLihat">Lihat di peta</button><button class="bahaya" id="pHapus">Hapus</button></div></div>`;
+  $('#pKe').onclick=()=>{setKe({lat:p.lat,lon:p.lon,nama:'Kendaraan saya'});if(!S.dari&&S.gps)setDari({lat:S.gps.lat,lon:S.gps.lon,nama:'Lokasi saya'})};$('#pLihat').onclick=()=>map.flyTo({center:[p.lon,p.lat],zoom:18});
+  $('#pHapus').onclick=async()=>{await kirim('/api/parkir',{},'DELETE');muatParkir()}}
+$('#bPrediksi').onclick=async()=>{const t=S.ke||(()=>{const c=map.getCenter();return{lat:c.lat,lon:c.lng}})();$('#prediksi').textContent='Menghitung…';
+  try{const j=await api(`/api/parkir/prediksi?lat=${t.lat}&lon=${t.lon}`);const w=j.skor<35?'#1fa463':j.skor<65?'#f2b01e':'#d93a2f';
+    $('#prediksi').innerHTML=`<div style="font-size:18px;font-weight:800;color:${w}">${esc(j.label)} (${j.skor}/100)</div><div>${esc(j.sumber)}</div><div>Waktu paling longgar hari ini: sekitar pukul ${String(j.jamTerbaik).padStart(2,'0')}.00. Tempat di sekitar: ${j.tempatSekitar}, kapasitas parkir terdata: ${j.kapasitasTerdata}.</div>${j.catatan?`<div>${esc(j.catatan)}</div>`:''}`}catch(e){$('#prediksi').textContent=e.message}};
+
+/* ===================== PETA OFFLINE ===================== */
+for(let z=8;z<=17;z++){$('#zmin').add(new Option(z,z,false,z===12));$('#zmax').add(new Option(z,z,false,z===15))}
+api('/api/status').then(s=>{tampilAlamat(s);return s}).then(s=>$('#batasOff').textContent=`Batas ${s.offlineMaksTile} tile per unduhan. Rute yang sudah dihitung tetap tersimpan di perangkat sehingga navigasi dapat berlanjut saat sinyal hilang; menghitung rute baru tetap butuh jaringan.`).catch(()=>{});
+$('#bUnduh').onclick=async()=>{const b=map.getBounds();try{await kirim('/api/offline/unduh',{nama:$('#namaOff').value,lapis:'jalan',selatan:b.getSouth(),barat:b.getWest(),utara:b.getNorth(),timur:b.getEast(),zmin:+$('#zmin').value,zmax:+$('#zmax').value});toast('Unduhan dimulai');muatOffline()}catch(e){toast(e.message,6000)}};
+$('#ckOff').onchange=setStyle;
+let offT=null;
+async function muatOffline(){clearTimeout(offT);const j=await api('/api/offline').catch(()=>({area:[]}));
+  $('#daftarOff').innerHTML=j.area.length?'':'<div class="redup kecil">Belum ada area diunduh.</div>';
+  j.area.forEach(a=>{const d=document.createElement('div');d.className='kartu';d.innerHTML=`<b>${esc(a.nama)}</b><div class="kecil redup">Zoom ${a.zmin}–${a.zmax} · ${a.selesai}/${a.total} tile · ${esc(a.status)}${a.gagal?' · gagal '+a.gagal:''}</div>`;$('#daftarOff').appendChild(d)});
+  if(j.area.some(a=>a.status==='berjalan')&&$('#t-offline').classList.contains('on'))offT=setTimeout(muatOffline,2000)}
+const simpan=localStorage.getItem('petakita.rute');
+if(simpan){try{const s=JSON.parse(simpan);const d=document.createElement('div');d.className='kartu';d.innerHTML=`<b>Rute tersimpan</b><div class="kecil redup">Terakhir dipakai tanpa perlu jaringan.</div><button class="utama" id="lanjut">Lanjutkan rute tersimpan</button>`;$('#hasilRute').before(d);
+  $('#lanjut').onclick=()=>{S.ke=s.ke;S.rute=[s.rute];S.pilih=0;gambarRute();mulaiNav(false);d.remove()}}catch(e){}}
+
+/* ===================== DEMO LALU LINTAS ===================== */
+$('#bSim').onclick=async()=>{const c=map.getCenter();const g=S.rute[S.pilih]?S.rute[S.pilih].geometri:[];
+  try{const j=await kirim('/api/lalin/simulasi',{lat:c.lat,lon:c.lng,geometri:g});if(!S.lalin)$('#bLalin').click();else muatLalin();toast(`Data lalu lintas SIMULASI dibuat (${j.sel} sel) — bukan data nyata. Hitung ulang rute untuk melihat dampaknya pada ETA.`,6000)}catch(e){toast(e.message)}};
+
+/* ===================== AR INDOOR ===================== */
+let ar={g:null,r:null,i:0,head:0,strm:null};
+$('#bAR').onclick=async()=>{
+  try{if(!ar.g){ar.g=await api('/api/indoor');const o=ar.g.node.map(n=>`<option value="${esc(n.id)}">${esc(n.nama)} (lt ${n.lantai})</option>`).join('');$('#arDari').innerHTML=o;$('#arKe').innerHTML=o;$('#arKe').selectedIndex=ar.g.node.length-1}
+    $('#ar').style.display='block';$('#arSub').textContent=ar.g.gedung+' — demo. Pilih posisi Anda sekarang; kompas HP dipakai untuk arah panah.';
+    if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission().catch(()=>{});
+    window.addEventListener('deviceorientationabsolute',oriAR,true);window.addEventListener('deviceorientation',oriAR,true);
+    ar.strm=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('#vid').srcObject=ar.strm;$('#vid').play()
+  }catch(e){toast('Kamera/kompas tidak tersedia: '+e.message+'. Di HP, buka lewat HTTPS.',6000)}};
+function oriAR(e){const h=e.webkitCompassHeading!==undefined?e.webkitCompassHeading:(e.alpha!==null?(360-e.alpha)%360:null);if(h===null)return;ar.head=h;aturPanah()}
+function aturPanah(){const l=ar.r&&ar.r.langkah[ar.i];if(!l)return;const a=(l.arah===null)?0:l.arah-ar.head;$('#panah').style.transform=`rotate(${a}deg)`;$('#panah').style.opacity=l.arah===null?.35:1}
+function tampilAR(){const l=ar.r.langkah[ar.i];if(!l){$('#arTeks').textContent='Anda sudah sampai di tujuan';$('#panah').style.display='none';bicara('Anda sudah sampai di tujuan');return}
+  $('#panah').style.display='';$('#arTeks').textContent=l.teks;$('#arSub').textContent=`Langkah ${ar.i+1} dari ${ar.r.langkah.length} · total ${ar.r.total} m`;bicara(l.teks);aturPanah()}
+$('#arMulai').onclick=async()=>{try{ar.r=await api(`/api/indoor/rute?dari=${$('#arDari').value}&ke=${$('#arKe').value}`);ar.i=0;tampilAR()}catch(e){toast(e.message)}};
+$('#arNext').onclick=()=>{if(ar.r){ar.i++;tampilAR()}};
+$('#arTutup').onclick=()=>{$('#ar').style.display='none';if(ar.strm)ar.strm.getTracks().forEach(t=>t.stop());window.removeEventListener('deviceorientationabsolute',oriAR,true);window.removeEventListener('deviceorientation',oriAR,true);speechSynthesis.cancel()};
+
+$('#pegangan').onclick=()=>$('#panel').classList.toggle('lipat');
+$('#q').addEventListener('focus',()=>$('#panel').classList.remove('lipat'));
+function tampilAlamat(s){
+  if(s.mandiri){const k=$('#hp').closest('.kartu');k.querySelector('h3').textContent='Mode mandiri';$('#qr').innerHTML='';
+    $('#hp').innerHTML='Aplikasi berjalan sepenuhnya di perangkat ini. Laporan hambatan, lokasi parkir, dan ulasan disimpan di perangkat ini saja (tidak dibagikan ke pengguna lain). Pasang ke layar utama lewat menu peramban agar tampil seperti aplikasi.';
+    if(!window.isSecureContext)toast('GPS butuh HTTPS: buka aplikasi lewat alamat https://',7000);return}
+  const hp=(s.alamat||[]).filter(a=>a.jenis==='hp');
+  $('#hp').innerHTML=hp.length?hp.map(a=>`<div><a href="${esc(a.url)}">${esc(a.url)}</a></div>`).join('')+'<div style="margin-top:6px">Pakai Wi-Fi yang sama dengan komputer ini. Saat pertama kali, peramban HP memperingatkan sertifikat: pilih "Lanjutkan" / "Advanced → Proceed". Sertifikat dibuat sendiri oleh PetaKita di komputer Anda; HTTPS dibutuhkan agar GPS dan kamera aktif.</div>':'Alamat jaringan tidak terdeteksi. Sambungkan komputer ke Wi-Fi lalu mulai ulang PetaKita.';
+  if(window.QRCode&&hp[0]){$('#qr').innerHTML='';new QRCode($('#qr'),{text:hp[0].url,width:150,height:150})}
+  if(!window.isSecureContext&&hp.length)toast('GPS & kamera butuh HTTPS. Buka: '+((hp.find(a=>a.url.startsWith('https'))||hp[0]).url),9000);
+}
+PK.ready.then(m=>{if(!m)return;
+  const ck=$('#ckBagi');ck.disabled=true;ck.parentElement.title='Tidak tersedia di mode mandiri (butuh server PetaKita)';ck.parentElement.style.opacity='.55';
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
+});
+terapkanTema();
+</script>
+</body>
+</html>

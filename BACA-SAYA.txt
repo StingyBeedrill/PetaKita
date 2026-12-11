@@ -1,0 +1,36 @@
+PetaKita Mobile (PWA)
+=====================
+Aplikasi peta yang dipasang langsung di HP. Tidak butuh komputer, tidak butuh Java.
+
+CARA PASANG (sekali saja, sekitar 5 menit, gratis)
+1. Unggah SELURUH isi folder ini ke hosting statis ber-HTTPS. Pilih salah satu:
+   - GitHub Pages : buat repositori publik, unggah semua berkas, lalu Settings > Pages >
+                    Deploy from a branch (main, /root). Alamat: https://NAMA.github.io/REPO/
+   - Netlify      : app.netlify.com/drop, seret folder ini. Buat akun gratis agar alamatnya permanen.
+   - Cloudflare Pages : Workers & Pages > Create > Upload assets.
+2. Buka alamat itu di HP, lalu pasang:
+   - Android (Chrome) : menu titik tiga > "Instal aplikasi" atau "Tambahkan ke layar utama".
+   - iPhone (Safari)  : tombol Bagikan > "Tambah ke Layar Utama".
+3. Izinkan akses Lokasi saat diminta. Setelah terpasang, ikon "PetaKita" muncul di layar utama.
+
+UJI DI KOMPUTER (opsional)
+   Di folder ini jalankan:  python -m http.server 8000   lalu buka http://localhost:8000
+   (localhost dianggap aman, jadi GPS dan Service Worker bekerja.)
+
+APK ANDROID (opsional, belum diuji)
+   Setelah situs online, buka pwabuilder.com, masukkan alamatnya, pilih Android, unduh paketnya.
+
+BATASAN (jujur)
+ - Navigasi hanya berjalan saat aplikasi terbuka dan layar menyala. Peramban/PWA tidak bisa melacak GPS
+   di latar belakang atau saat layar terkunci (aplikasi native bisa). Aplikasi menjaga layar tetap menyala.
+ - Laporan hambatan, lokasi parkir, dan ulasan tersimpan di HP ini saja, tidak dibagikan ke pengguna lain.
+   Peta lalu lintas dari pengguna aktif butuh server PetaKita (versi komputer); di sini ETA memakai pola
+   historis dan tombol "Demo lalu lintas" hanya simulasi.
+ - Butuh internet untuk rute, pencarian, dan tempat. Offline: aplikasi tetap terbuka, peta yang pernah dilihat
+   atau diunduh (tab Offline) tetap tampil, dan rute yang sudah dihitung tetap bisa dipandu.
+ - HP memanggil layanan publik gratis langsung (OSRM FOSSGIS, Nominatim, Photon, Overpass, Open-Meteo,
+   OpenFreeMap/CARTO/Esri/OpenTopoMap). Ada batas pemakaian dan syarat lisensi. Untuk banyak pengguna,
+   ganti ke server Anda sendiri lewat objek K di bagian atas mandiri.js.
+ - Belum diuji di peramban atau HP sungguhan (hanya logika di Node dengan layanan tiruan). Dukungan CORS
+   layanan-layanan di atas belum diverifikasi dari lingkungan pembuatan.
+ - Transportasi umum belum ada; navigasi indoor AR masih prototipe (butuh HTTPS untuk kamera).
